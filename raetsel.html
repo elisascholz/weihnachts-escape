@@ -14,9 +14,10 @@ button{margin-top:1rem;font-size:1.2rem;padding:.8rem 1.4rem;border:0;border-rad
 .seal{display:inline-block;border:3px solid #c62828;color:#c62828;padding:.3rem .8rem;transform:rotate(-5deg);font-weight:800;margin:.6rem 0;letter-spacing:.1rem}
 .no{color:#c62828;margin-top:.8rem}
 .small{font-size:.85rem;color:#6b7488}
+.st2{border:3px solid #1f3b66;border-radius:12px;padding:1rem;margin-top:1rem;text-align:left}.st2h{font-weight:800;color:#1f3b66;margin-bottom:.5rem}.st2t{white-space:pre-wrap;font-size:1.05rem;line-height:1.5}
 </style></head><body>
 <div class="card"><div class="h">Persönliches Rätsel · Einreichung</div>
-<p>Trage deine persönliche Nummer und deine Lösung ein. Groß- und Kleinschreibung, Leerzeichen und Satzzeichen sind egal.</p>
+<p>Trage deine persönliche Nummer und eure Lösung ein. Erst Stufe 1, danach Stufe 2. Groß- und Kleinschreibung, Leerzeichen und Satzzeichen sind egal.</p>
 <form id="f" autocomplete="off">
 <label for="nr">Deine Nummer</label><input id="nr" inputmode="numeric" maxlength="2" placeholder="z. B. 7">
 <label for="in">Deine Lösung</label><input id="in" spellcheck="false" placeholder="Lösung">
@@ -29,11 +30,22 @@ document.getElementById('f').onsubmit = async e => {
   e.preventDefault();
   const out = document.getElementById('out');
   const nr = String(parseInt(document.getElementById('nr').value, 10));
-  const enc = (window.RAETSEL || {})[nr];
-  if (!enc) { out.innerHTML = '<div class="no">Diese Nummer kennen wir nicht. Bitte prüfen.</div>'; return; }
-  const p = await ESC.tryEnc(enc, document.getElementById('in').value);
-  if (!p) { out.innerHTML = '<div class="no">Leider nicht richtig. Die Verwaltung dankt für Ihr Engagement. Versuch es gern noch einmal.</div>'; return; }
-  out.innerHTML = '<div class="ok"><div>Richtig gelöst, Nummer <b class="n"></b>!</div><div>Dein Gewinn für dein Team:</div><div class="prize"></div><div class="seal"></div><p>Mach jetzt einen <b>Screenshot</b> und zeig ihn am Donnerstag der Spielleitung.</p></div>';
-  out.querySelector('.n').textContent = p.nr; out.querySelector('.prize').textContent = p.prize; out.querySelector('.seal').textContent = 'SIEGEL ' + p.siegel;
+  const R = (window.RAETSEL || {})[nr];
+  if (!R) { out.innerHTML = '<div class="no">Diese Nummer kennen wir nicht. Bitte prüfen.</div>'; return; }
+  const val = document.getElementById('in').value;
+  const p2 = await ESC.tryEnc(R.s2, val);
+  if (p2) {
+    out.innerHTML = '<div class="ok"><div>Beide Stufen gelöst, Nummer <b class="n"></b>!</div><div>Dein Gewinn für dein Team:</div><div class="prize"></div><div class="seal"></div><p>Mach jetzt einen <b>Screenshot</b> und zeig ihn am Donnerstag der Spielleitung.</p></div>';
+    out.querySelector('.n').textContent = p2.nr; out.querySelector('.prize').textContent = p2.prize; out.querySelector('.seal').textContent = 'SIEGEL ' + p2.siegel;
+    return;
+  }
+  const p1 = await ESC.tryEnc(R.s1, val);
+  if (p1) {
+    out.innerHTML = '<div class="st2"><div class="st2h">Stufe 1 geschafft!</div><div class="st2t"></div><p class="small">Die Lösung von Stufe 2 trägst du oben ins Lösungsfeld ein (gleiche Nummer).</p></div>';
+    out.querySelector('.st2t').textContent = p1.stage2;
+    document.getElementById('in').value = ''; document.getElementById('in').placeholder = 'Lösung Stufe 2';
+    return;
+  }
+  out.innerHTML = '<div class="no">Leider nicht richtig. Die Verwaltung dankt für Ihr Engagement. Versuch es gern noch einmal.</div>';
 };
 </script></body></html>
