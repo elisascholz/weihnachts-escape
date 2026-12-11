@@ -108,7 +108,7 @@ function render() {
       const f = document.createElement('form'); f.className = 'row'; f.autocomplete = 'off';
       f.innerHTML = '<input spellcheck="false" autocomplete="off"><button>Erfassen</button>';
       const inp0 = f.querySelector('input');
-      inp0.placeholder = l.len ? '□'.repeat(l.len) + '  (' + l.len + ' Zeichen)' : 'Code';
+      inp0.placeholder = l.len ? (l.len <= 14 ? '□'.repeat(l.len) + '  ' : '') + '(' + l.len + ' Zeichen)' : 'Code';
       if (l.len) inp0.maxLength = l.len + 6;
       f.onsubmit = async e => {
         e.preventDefault(); const inp = f.querySelector('input'); const v = inp.value.trim();

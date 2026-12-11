@@ -16,7 +16,7 @@ box-shadow:0 0 60px rgba(79,209,255,.35),inset 0 0 40px rgba(0,0,0,.8);transitio
 .name{text-align:center;font-size:2.6rem;font-weight:800;letter-spacing:.6rem}
 .sub{text-align:center;color:var(--mut);font-size:1rem;margin-top:-1.5vh}
 .status{list-style:none;padding:0;margin:0;font-size:1.15rem}
-.status li{display:flex;justify-content:space-between;padding:.55rem .2rem;border-bottom:1px dashed var(--line)}
+.status li{display:flex;justify-content:space-between;padding:.55rem .2rem;border-bottom:1px dashed var(--line);gap:.5rem}.status li span:first-child{letter-spacing:.05rem}
 .status .s{font-weight:700}.s.locked{color:var(--mut)}.s.open{color:#ffd166}.s.done{color:var(--ok)}
 .right{display:flex;flex-direction:column;height:100vh}
 .top{display:flex;justify-content:space-between;align-items:center;padding:2vh 2.5vw;border-bottom:1px solid var(--line)}
@@ -28,7 +28,7 @@ box-shadow:0 0 60px rgba(79,209,255,.35),inset 0 0 40px rgba(0,0,0,.8);transitio
 .msg.u{background:#24407a;align-self:flex-end;border-top-right-radius:2px}
 .msg.sys{align-self:center;background:transparent;border:1px dashed var(--line);color:var(--mut);font-size:1.05rem}
 .reveal{align-self:center;background:#0f2b1d;border:2px solid var(--ok);padding:1.2rem 2rem;border-radius:16px;text-align:center}
-.reveal .rt{color:var(--ok);font-size:1.1rem}.reveal .rv{font-size:4rem;font-weight:900;letter-spacing:.8rem;font-variant-numeric:tabular-nums}
+.reveal .rt{color:var(--ok);font-size:1.1rem}.ledrow{display:flex;gap:1.1rem;justify-content:center;margin:.7rem 0}.led{width:2.6rem;height:2.6rem;border-radius:50%;background:#2a3140;border:3px solid #111;display:inline-block}.led.on{background:#39e75f;box-shadow:0 0 18px #39e75f}.reveal .rv{font-size:4rem;font-weight:900;letter-spacing:.8rem;font-variant-numeric:tabular-nums}
 form{display:flex;gap:1rem;padding:2vh 2.5vw;border-top:1px solid var(--line)}
 input{flex:1;font-size:1.7rem;padding:1rem 1.2rem;border-radius:12px;border:2px solid var(--line);background:#0e1530;color:var(--txt);outline:none}
 input:focus{border-color:var(--acc)}
@@ -77,6 +77,14 @@ function addReveal(r, store = true) {
   logEl.appendChild(d); logEl.scrollTop = logEl.scrollHeight;
   if (store) game.log({ c: 'reveal', r });
 }
+function addLeds(L, store = true) {
+  const d = document.createElement('div'); d.className = 'reveal leds';
+  let h = '<div class="rt"></div>';
+  L.rows.forEach(r => { h += '<div class="ledrow">' + [...r].map(b => `<span class="led ${b === '1' ? 'on' : ''}"></span>`).join('') + '</div>'; });
+  d.innerHTML = h; d.querySelector('.rt').textContent = L.title;
+  logEl.appendChild(d); logEl.scrollTop = logEl.scrollHeight;
+  if (store) game.log({ c: 'leds', L });
+}
 function say(t) {
   return ESC.speak(t, { voice: 'kira', pitch: .55, rate: 1.03, onstart: () => eye.classList.add('talk'), onend: () => eye.classList.remove('talk') });
 }
@@ -86,7 +94,7 @@ function renderStatus() {
     const li = document.createElement('li');
     const done = !!game.st.solved[l.id], open = !done && (l.auto ? l.requires.some(r => game.st.solved[r]) : game.isOpen(l));
     li.innerHTML = `<span></span><span class="s ${done ? 'done' : open ? 'open' : 'locked'}">${done ? 'entsperrt' : open ? 'aktiv' : 'gesperrt'}</span>`;
-    li.firstChild.textContent = l.label;
+    li.firstChild.textContent = l.label + (open && !l.auto && l.len ? '  ' + (l.len <= 14 ? '□'.repeat(l.len) : '(' + l.len + ' Zeichen)') : '');
     ul.appendChild(li);
   });
 }
@@ -95,6 +103,7 @@ async function onSolve(lid, p) {
   if (p.sfx === 'alarm') eye.classList.add('angry');
   (p.text || []).forEach(t => addMsg('k', ESC.tel(t, G.tel)));
   if (p.reveal) addReveal(p.reveal);
+  if (p.leds) addLeds(p.leds);
   renderStatus();
   if (p.finale) { finale(p); return; }
   say(ESC.tel(p.say || '', G.tel));
@@ -119,6 +128,17 @@ function tick() {
   const end = game.st.finished || Date.now();
   const left = G.minutes * 60000 - (end - game.st.started);
   const t = $('#timer'); t.textContent = ESC.fmt(left); t.classList.toggle('over', left < 0);
+  if (!game.st.finished && G.events) {
+    game.st.ev = game.st.ev || [];
+    const el = (Date.now() - game.st.started) / 1000;
+    G.events.forEach((e, i) => {
+      if (el >= e.at && !game.st.ev.includes(i)) {
+        game.st.ev.push(i); ESC.save(G.id, game.st); lastAct = Date.now();
+        ESC.sfx.alarm(); eye.classList.add('angry'); setTimeout(() => eye.classList.remove('angry'), 2500);
+        addMsg('k', e.text); setTimeout(() => say(e.say || e.text), 1300);
+      }
+    });
+  }
   if (!game.st.finished && Date.now() - lastAct > 100000 && !speechSynthesis.speaking) {
     lastAct = Date.now();
     const line = G.idle[Math.floor(Math.random() * G.idle.length)];
@@ -159,7 +179,7 @@ if (location.search.includes('reset')) {
   $('#resetbtn').onclick = () => { ESC.clear(G.id); location.href = location.pathname; };
 } else if (game.st.started) {
   $('#startov').classList.add('hidden');
-  game.st.log.forEach(e => e.c === 'reveal' ? addReveal(e.r, false) : addMsg(e.c, e.t, false));
+  game.st.log.forEach(e => e.c === 'reveal' ? addReveal(e.r, false) : e.c === 'leds' ? addLeds(e.L, false) : addMsg(e.c, e.t, false));
   if (game.st.finished) { eye.classList.add('dead'); showEnd(); }
   document.body.addEventListener('click', () => ESC.ac(), { once: true });
 }
