@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Eingehende Systemnachricht</title>
+<style>
+body{margin:0;min-height:100vh;background:radial-gradient(circle at 50% 30%,#16224a,#0b1020 65%);color:#e6ecff;font-family:system-ui,Arial,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1.3rem;padding:1.5rem;text-align:center}
+.eye{width:9rem;height:9rem;border-radius:50%;background:radial-gradient(circle,#fff 0 6%,#4fd1ff 10%,#1b6fb0 32%,#0d2350 55%,#070b18 70%);box-shadow:0 0 50px rgba(79,209,255,.4);transition:filter .2s}
+.eye.talk{animation:p .45s infinite alternate}.eye.red{filter:hue-rotate(150deg) saturate(2)}
+@keyframes p{to{transform:scale(1.07)}}
+.h{font-size:.95rem;letter-spacing:.35rem;color:#8a97c2}.n{font-size:2.2rem;font-weight:800;letter-spacing:.7rem;margin-top:-.6rem}
+button{font-size:1.25rem;padding:1rem 1.6rem;border-radius:12px;border:0;background:#4fd1ff;color:#04121f;font-weight:800;cursor:pointer}
+.t{max-width:32rem;min-height:9rem;font-family:ui-monospace,Consolas,monospace;font-size:1.05rem;line-height:1.55;color:#b8f5c6;text-align:left;white-space:pre-wrap}
+.cur::after{content:"▌";animation:b 1s steps(1) infinite}@keyframes b{50%{opacity:0}}
+.f{font-size:.8rem;color:#5d6890}
+</style></head><body>
+<div class="h">EINGEHENDE SYSTEMNACHRICHT</div>
+<div class="eye" id="eye"></div><div class="n">KIRA</div>
+<button id="b">▶ Nachricht abspielen (Ton an!)</button>
+<div class="t" id="t"></div>
+<div class="f">Kommunale Intelligente Rationalisierungs-Assistentin · Version 7.3</div>
+<script src="js/engine.js"></script>
+<script>
+const LINES = [
+  'Guten Tag. Mein Name ist KIRA.',
+  'Kommunale Intelligente Rationalisierungs-Assistentin.',
+  'Ab Donnerstag optimiere ich Ihre Verwaltung.',
+  'Ich habe Ihre Weihnachtsfeier analysiert.',
+  'Glühwein: nicht wertschöpfend.',
+  'Lebkuchen: nicht wertschöpfend.',
+  'Singen: nicht wertschöpfend.',
+  'Sie: noch in Prüfung.',
+  'Ich empfehle, sich nicht zu sehr zu freuen.',
+  'Ende der Nachricht.'
+];
+const eye = document.getElementById('eye'), out = document.getElementById('t');
+let running = false;
+async function type(line) {
+  out.classList.add('cur');
+  for (const ch of line) { out.textContent += ch; if (ch !== ' ') ESC.sfx.key(); await new Promise(r => setTimeout(r, 28)); }
+  out.textContent += '\n'; out.classList.remove('cur');
+}
+document.getElementById('b').onclick = async () => {
+  if (running) return; running = true; out.textContent = '';
+  ESC.ac(); ESC.sfx.alarm(); eye.classList.add('red');
+  await new Promise(r => setTimeout(r, 1400)); eye.classList.remove('red');
+  for (const l of LINES) {
+    const sp = ESC.speak(l, { voice: 'kira', pitch: .55, rate: 1.0, onstart: () => eye.classList.add('talk'), onend: () => eye.classList.remove('talk') });
+    await Promise.all([type(l), sp]);
+    await new Promise(r => setTimeout(r, 250));
+  }
+  ESC.sfx.wrong(); running = false;
+};
+</script></body></html>

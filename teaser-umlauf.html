@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hausmitteilung</title>
+<style>
+body{margin:0;min-height:100vh;background:#eef1f6;color:#1b2333;font-family:system-ui,Arial,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1.2rem;padding:1.5rem}
+.card{background:#fff;max-width:30rem;width:100%;border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.08);overflow:hidden;position:relative}
+.top{background:#1f3b66;color:#fff;padding:.9rem 1.2rem;font-weight:700;display:flex;justify-content:space-between}
+.body{padding:1.2rem 1.3rem 4.2rem;font-size:1.08rem;line-height:1.55;min-height:12rem}
+.meta{font-size:.85rem;color:#6b7488;margin-bottom:.8rem}
+.line{opacity:0;transform:translateY(6px);transition:all .5s}.line.on{opacity:1;transform:none}
+.stamp{position:absolute;right:1.2rem;bottom:1rem;border:4px solid #c62828;color:#c62828;font-weight:900;font-size:1.6rem;padding:.2rem .8rem;transform:rotate(-12deg) scale(2.5);opacity:0;transition:all .25s cubic-bezier(.2,1.6,.4,1);letter-spacing:.15rem}
+.stamp.on{opacity:.85;transform:rotate(-12deg) scale(1)}
+.banner{background:#ffd54f;color:#3b2a00;font-weight:700;padding:.7rem 1rem;border-radius:8px;max-width:30rem;width:100%;box-sizing:border-box;text-align:center}
+button{font-size:1.2rem;padding:.9rem 1.5rem;border:0;border-radius:10px;background:#1f3b66;color:#fff;font-weight:700;cursor:pointer}
+</style></head><body>
+<div class="banner">📢 Hausdurchsage · bitte Ton einschalten</div>
+<div class="card"><div class="top"><span>Hausmitteilung</span><span>Federführung Hauptamt</span></div>
+<div class="body"><div class="meta">Betreff: Beschlussvorlage „Durchführung einer dienstlichen Weihnachtsfeier“</div><div id="lines"></div></div>
+<div class="stamp" id="stamp">EILT!</div></div>
+<button id="b">▶ Durchsage abspielen</button>
+<script src="js/engine.js"></script>
+<script>
+const LINES = [
+  'Achtung, eine Hausmitteilung.',
+  'Die Beschlussvorlage zur Durchführung der Weihnachtsfeier befindet sich weiterhin im Umlauf.',
+  'Mehrere Stellen haben noch nicht mitgezeichnet.',
+  'Der Bürgermeister hat noch nicht unterschrieben.',
+  'Bitte beachten Sie: Eine nicht genehmigte Feier gilt als Dienstzeit.',
+  'Halten Sie Ihre Stempel bereit. Und denken Sie an den Dienstweg.'
+];
+let running = false;
+document.getElementById('b').onclick = async () => {
+  if (running) return; running = true;
+  const box = document.getElementById('lines'); box.innerHTML = '';
+  document.getElementById('stamp').classList.remove('on');
+  ESC.ac(); ESC.sfx.gong();
+  await new Promise(r => setTimeout(r, 1700));
+  for (const l of LINES) {
+    const d = document.createElement('div'); d.className = 'line'; d.textContent = l; box.appendChild(d);
+    requestAnimationFrame(() => d.classList.add('on'));
+    await ESC.speak(l, { voice: 'umlauf', pitch: 1, rate: .98 });
+    await new Promise(r => setTimeout(r, 300));
+  }
+  ESC.sfx.stamp(); document.getElementById('stamp').classList.add('on');
+  setTimeout(() => ESC.sfx.gong(), 900);
+  running = false;
+};
+</script></body></html>
