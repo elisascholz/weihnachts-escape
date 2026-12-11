@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>KIRA · Kommunale Intelligente Rationalisierungs-Assistentin</title>
+<style>
+:root{--bg:#0b1020;--panel:#121a33;--line:#24305a;--acc:#4fd1ff;--red:#ff4d6d;--ok:#46e08a;--txt:#e6ecff;--mut:#8a97c2}
+*{box-sizing:border-box}html,body{height:100%;margin:0}
+body{background:radial-gradient(circle at 20% 20%,#16224a,#0b1020 60%);color:var(--txt);font-family:system-ui,"Segoe UI",Roboto,Arial,sans-serif;overflow:hidden}
+.wrap{display:grid;grid-template-columns:minmax(300px,32%) 1fr;height:100vh}
+.left{padding:3vh 2.5vw;border-right:1px solid var(--line);display:flex;flex-direction:column;gap:2.5vh}
+.eye{width:min(26vh,22vw);height:min(26vh,22vw);border-radius:50%;margin:1vh auto 0;position:relative;
+background:radial-gradient(circle at 50% 50%,#fff 0 6%,var(--acc) 10%,#1b6fb0 32%,#0d2350 55%,#070b18 70%);
+box-shadow:0 0 60px rgba(79,209,255,.35),inset 0 0 40px rgba(0,0,0,.8);transition:transform .2s}
+.eye.talk{animation:pulse .5s infinite alternate}.eye.angry{background:radial-gradient(circle at 50% 50%,#fff 0 6%,var(--red) 10%,#8a1030 32%,#300716 55%,#070b18 70%);box-shadow:0 0 70px rgba(255,77,109,.45)}
+.eye.dead{filter:grayscale(1) brightness(.5)}
+@keyframes pulse{from{transform:scale(1)}to{transform:scale(1.06)}}
+.name{text-align:center;font-size:2.6rem;font-weight:800;letter-spacing:.6rem}
+.sub{text-align:center;color:var(--mut);font-size:1rem;margin-top:-1.5vh}
+.status{list-style:none;padding:0;margin:0;font-size:1.15rem}
+.status li{display:flex;justify-content:space-between;padding:.55rem .2rem;border-bottom:1px dashed var(--line)}
+.status .s{font-weight:700}.s.locked{color:var(--mut)}.s.open{color:#ffd166}.s.done{color:var(--ok)}
+.right{display:flex;flex-direction:column;height:100vh}
+.top{display:flex;justify-content:space-between;align-items:center;padding:2vh 2.5vw;border-bottom:1px solid var(--line)}
+.top .t{font-size:1rem;color:var(--mut)}#timer{font-variant-numeric:tabular-nums;font-size:3.2rem;font-weight:800;letter-spacing:.2rem}
+#timer.over{color:var(--red)}
+.log{flex:1;overflow-y:auto;padding:2vh 2.5vw;display:flex;flex-direction:column;gap:1.1rem;scroll-behavior:smooth}
+.msg{max-width:85%;padding:1rem 1.3rem;border-radius:14px;font-size:1.45rem;line-height:1.45;white-space:pre-wrap}
+.msg.k{background:var(--panel);border:1px solid var(--line);align-self:flex-start;border-top-left-radius:2px}
+.msg.u{background:#24407a;align-self:flex-end;border-top-right-radius:2px}
+.msg.sys{align-self:center;background:transparent;border:1px dashed var(--line);color:var(--mut);font-size:1.05rem}
+.reveal{align-self:center;background:#0f2b1d;border:2px solid var(--ok);padding:1.2rem 2rem;border-radius:16px;text-align:center}
+.reveal .rt{color:var(--ok);font-size:1.1rem}.reveal .rv{font-size:4rem;font-weight:900;letter-spacing:.8rem;font-variant-numeric:tabular-nums}
+form{display:flex;gap:1rem;padding:2vh 2.5vw;border-top:1px solid var(--line)}
+input{flex:1;font-size:1.7rem;padding:1rem 1.2rem;border-radius:12px;border:2px solid var(--line);background:#0e1530;color:var(--txt);outline:none}
+input:focus{border-color:var(--acc)}
+button{font-size:1.4rem;padding:1rem 1.6rem;border-radius:12px;border:0;background:var(--acc);color:#04121f;font-weight:800;cursor:pointer}
+.typing{color:var(--mut);font-style:italic;font-size:1.1rem;align-self:flex-start}
+.ov{position:fixed;inset:0;background:rgba(5,8,18,.94);display:flex;align-items:center;justify-content:center;flex-direction:column;gap:2rem;z-index:10;text-align:center;padding:2rem}
+.ov h1{font-size:3rem;margin:0}.ov p{font-size:1.3rem;color:var(--mut);max-width:50rem}
+.ov.hidden{display:none}.big{font-size:5rem;font-weight:900;color:var(--ok)}
+.tools{position:fixed;left:10px;bottom:8px;display:flex;gap:6px;opacity:.35;z-index:20}.tools:hover{opacity:1}
+.tools button{font-size:.8rem;padding:.35rem .6rem;background:#24305a;color:#fff}
+</style></head>
+<body>
+<div class="wrap">
+  <div class="left">
+    <div class="eye" id="eye"></div>
+    <div class="name">KIRA</div>
+    <div class="sub">Kommunale Intelligente Rationalisierungs-Assistentin</div>
+    <ul class="status" id="status"></ul>
+  </div>
+  <div class="right">
+    <div class="top"><div class="t">Stadtverwaltung · Systemkonsole<br>Archivierung von Weihnachten in</div><div id="timer">45:00</div></div>
+    <div class="log" id="log"></div>
+    <form id="f" autocomplete="off"><input id="in" placeholder="Nachricht an KIRA …" autocomplete="off" spellcheck="false"><button>Senden</button></form>
+  </div>
+</div>
+<div class="ov" id="startov"><h1>KIRA · System bereit</h1><p>Spielleitung: Klickt auf „Spiel starten“, sobald das Team im Raum ist und die Kamera läuft. Ton und Lautsprecher einschalten.</p><button id="startbtn">Spiel starten</button></div>
+<div class="ov hidden" id="endov"><h1>KIRA wurde abgeschaltet</h1><div class="big" id="endtime"></div><p>Die Weihnachtsfeier ist freigegeben. Frohe Weihnachten!</p></div>
+<div class="ov hidden" id="resetov"><h1>Spielstand zurücksetzen?</h1><p>Löscht den Fortschritt auf diesem Gerät. Nur für die Spielleitung.</p><button id="resetbtn">Ja, zurücksetzen</button></div>
+<div class="tools"><button id="mute">Ton aus</button><button id="fs">Vollbild</button></div>
+<script src="config.js"></script><script src="js/engine.js"></script><script src="data/kira.js"></script>
+<script>
+const G = window.GAME, $ = s => document.querySelector(s);
+const eye = $('#eye'), logEl = $('#log');
+let busy = false, lastAct = Date.now();
+const game = ESC.Game(G, { onSolve });
+
+function addMsg(cls, text, store = true) {
+  const d = document.createElement('div'); d.className = 'msg ' + cls; d.textContent = text;
+  logEl.appendChild(d); logEl.scrollTop = logEl.scrollHeight;
+  if (store) game.log({ c: cls, t: text });
+}
+function addReveal(r, store = true) {
+  const d = document.createElement('div'); d.className = 'reveal';
+  d.innerHTML = `<div class="rt"></div><div class="rv"></div>`;
+  d.querySelector('.rt').textContent = r.title; d.querySelector('.rv').textContent = r.value;
+  logEl.appendChild(d); logEl.scrollTop = logEl.scrollHeight;
+  if (store) game.log({ c: 'reveal', r });
+}
+function say(t) {
+  return ESC.speak(t, { voice: 'kira', pitch: .55, rate: 1.03, onstart: () => eye.classList.add('talk'), onend: () => eye.classList.remove('talk') });
+}
+function renderStatus() {
+  const ul = $('#status'); ul.innerHTML = '';
+  G.locks.forEach(l => {
+    const li = document.createElement('li');
+    const done = !!game.st.solved[l.id], open = !done && (l.auto ? l.requires.some(r => game.st.solved[r]) : game.isOpen(l));
+    li.innerHTML = `<span></span><span class="s ${done ? 'done' : open ? 'open' : 'locked'}">${done ? 'entsperrt' : open ? 'aktiv' : 'gesperrt'}</span>`;
+    li.firstChild.textContent = l.label;
+    ul.appendChild(li);
+  });
+}
+async function onSolve(lid, p) {
+  p.sfx && ESC.sfx[p.sfx] && ESC.sfx[p.sfx]();
+  if (p.sfx === 'alarm') eye.classList.add('angry');
+  (p.text || []).forEach(t => addMsg('k', ESC.tel(t, G.tel)));
+  if (p.reveal) addReveal(p.reveal);
+  renderStatus();
+  if (p.finale) { finale(p); return; }
+  say(ESC.tel(p.say || '', G.tel));
+}
+function finale(p) {
+  game.finish();
+  eye.classList.remove('angry');
+  say(p.say).then(() => {
+    eye.classList.add('dead');
+    ESC.melody(p.music || 'tannenbaum', { dying: true, type: 'square', tempo: .5 });
+    setTimeout(showEnd, 6500);
+  });
+}
+function showEnd() {
+  const ms = game.st.finished - game.st.started;
+  $('#endtime').textContent = ESC.fmt(ms) + ' min';
+  $('#endov').classList.remove('hidden');
+  ESC.sfx.win();
+}
+function tick() {
+  if (!game.st.started) return;
+  const end = game.st.finished || Date.now();
+  const left = G.minutes * 60000 - (end - game.st.started);
+  const t = $('#timer'); t.textContent = ESC.fmt(left); t.classList.toggle('over', left < 0);
+  if (!game.st.finished && Date.now() - lastAct > 100000 && !speechSynthesis.speaking) {
+    lastAct = Date.now();
+    const line = G.idle[Math.floor(Math.random() * G.idle.length)];
+    addMsg('k', line); say(line);
+  }
+}
+$('#f').addEventListener('submit', async e => {
+  e.preventDefault();
+  const v = $('#in').value.trim(); if (!v || busy || game.st.finished || !game.st.started) return;
+  $('#in').value = ''; lastAct = Date.now();
+  addMsg('u', v); busy = true;
+  const ty = document.createElement('div'); ty.className = 'typing'; ty.textContent = 'KIRA prüft …'; logEl.appendChild(ty);
+  const hit = await game.attempt(v);
+  ty.remove(); busy = false;
+  if (hit) return;
+  const low = v.toLowerCase();
+  for (const [re, ans] of G.keys) {
+    if (new RegExp(re, 'i').test(low)) { addMsg('k', ans); say(ans); return; }
+  }
+  ESC.sfx.wrong();
+  const w = G.wrong[Math.floor(Math.random() * G.wrong.length)];
+  addMsg('k', w); say(w);
+});
+$('#in').addEventListener('keydown', () => ESC.sfx.key());
+$('#mute').onclick = () => { ESC.setMuted(!ESC.muted); $('#mute').textContent = ESC.muted ? 'Ton an' : 'Ton aus'; };
+$('#fs').onclick = () => document.documentElement.requestFullscreen && document.documentElement.requestFullscreen();
+$('#startbtn').onclick = async () => {
+  ESC.ac(); $('#startov').classList.add('hidden');
+  game.start(); lastAct = Date.now();
+  ESC.sfx.alarm(); eye.classList.add('angry');
+  setTimeout(() => eye.classList.remove('angry'), 1500);
+  G.intro.text.forEach(t => addMsg('k', t));
+  await say(G.intro.say);
+  $('#in').focus();
+};
+if (location.search.includes('reset')) {
+  $('#startov').classList.add('hidden'); $('#resetov').classList.remove('hidden');
+  $('#resetbtn').onclick = () => { ESC.clear(G.id); location.href = location.pathname; };
+} else if (game.st.started) {
+  $('#startov').classList.add('hidden');
+  game.st.log.forEach(e => e.c === 'reveal' ? addReveal(e.r, false) : addMsg(e.c, e.t, false));
+  if (game.st.finished) { eye.classList.add('dead'); showEnd(); }
+  document.body.addEventListener('click', () => ESC.ac(), { once: true });
+}
+renderStatus();
+setInterval(tick, 500); tick();
+</script>
+</body></html>

@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Notfallkanal</title>
+<style>
+body{margin:0;min-height:100vh;background:#0b1020;color:#e6ecff;font-family:system-ui,Arial,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1.5rem;padding:1.5rem;text-align:center}
+h1{font-size:1.5rem;margin:0}p{color:#8a97c2;max-width:30rem}
+.lamp{width:9rem;height:9rem;border-radius:50%;background:#1a2244;border:4px solid #24305a;transition:background .03s}
+.lamp.on{background:#ffe66d;box-shadow:0 0 50px #ffe66d}
+button{font-size:1.25rem;padding:.9rem 1.4rem;border-radius:12px;border:0;background:#4fd1ff;color:#04121f;font-weight:800;margin:.3rem;cursor:pointer}
+button.alt{background:#24305a;color:#fff}
+</style></head><body>
+<h1 id="t">Notfallkanal</h1><div class="lamp" id="lamp"></div>
+<div id="btns"></div><p id="info">Lade …</p>
+<script src="js/engine.js"></script><script src="data/q.js"></script>
+<script>
+const MORSE = {A:".-",B:"-...",C:"-.-.",D:"-..",E:".",F:"..-.",G:"--.",H:"....",I:"..",J:".---",K:"-.-",L:".-..",M:"--",N:"-.",O:"---",P:".--.",Q:"--.-",R:".-.",S:"...",T:"-",U:"..-",V:"...-",W:".--",X:"-..-",Y:"-.--",Z:"--..",0:"-----",1:".----",2:"..---",3:"...--",4:"....-",5:".....",6:"-....",7:"--...",8:"---..",9:"----."};
+let playing = false;
+async function playMorse(text, unit) {
+  if (playing) return; playing = true;
+  const lamp = document.getElementById('lamp'); const c = ESC.ac();
+  let t = 0.3; const ev = [];
+  for (const ch of text) {
+    const code = MORSE[ch]; if (!code) continue;
+    for (const s of code) { const d = (s === '.' ? 1 : 3) * unit; ev.push([t, d]); t += d + unit; }
+    t += 6 * unit;
+  }
+  ev.forEach(([s, d]) => {
+    ESC.tone(650, s, d, 'sine', .35);
+    setTimeout(() => lamp.classList.add('on'), s * 1000);
+    setTimeout(() => lamp.classList.remove('on'), (s + d) * 1000);
+  });
+  setTimeout(() => playing = false, (t + .2) * 1000);
+}
+(async () => {
+  const [id, key] = (location.hash || '#').slice(1).split('.');
+  const blob = (window.QDATA || {})[id];
+  if (!blob || !key) { document.getElementById('info').textContent = 'Kein gültiger Notfallcode.'; return; }
+  let p;
+  try { p = await ESC.rawDecrypt(blob, key); } catch (e) { document.getElementById('info').textContent = 'Notfallcode beschädigt.'; return; }
+  document.getElementById('t').textContent = p.title || 'Notfallkanal';
+  if (p.type === 'morse') {
+    const b = document.getElementById('btns');
+    const b1 = document.createElement('button'); b1.textContent = '▶ Abspielen'; b1.onclick = () => playMorse(p.text, .12);
+    const b2 = document.createElement('button'); b2.className = 'alt'; b2.textContent = '🐢 Langsam abspielen'; b2.onclick = () => playMorse(p.text, .26);
+    b.append(b1, b2);
+    document.getElementById('info').textContent = 'Akustische Notfallkennung. Ton am Handy lauter stellen. Das Lämpchen blinkt mit.';
+  }
+})();
+</script></body></html>

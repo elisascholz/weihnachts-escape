@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>E-Akte · Mitzeichnungsverfahren</title>
+<style>
+:root{--navy:#1f3b66;--bg:#eef1f6;--line:#cfd6e3;--ok:#2e7d32;--red:#c62828;--mut:#6b7488}
+*{box-sizing:border-box}html,body{height:100%;margin:0}
+body{background:var(--bg);font-family:system-ui,"Segoe UI",Roboto,Arial,sans-serif;color:#1b2333;overflow:hidden}
+header{background:var(--navy);color:#fff;display:flex;justify-content:space-between;align-items:center;padding:1.6vh 2.5vw}
+header .a{font-size:1.5rem;font-weight:700}header .b{font-size:1rem;opacity:.8}
+.clock{text-align:right}.clock .l{font-size:1rem;opacity:.85}#timer{font-size:3rem;font-weight:800;font-variant-numeric:tabular-nums}
+#timer.over{color:#ff8a80}
+main{display:grid;grid-template-columns:1.55fr 1fr;gap:2vw;padding:2.5vh 2.5vw;height:calc(100vh - 11vh)}
+.card{background:#fff;border:1px solid var(--line);border-radius:10px;padding:1.6vh 1.6vw;overflow:auto}
+h2{margin:.2rem 0 1rem;font-size:1.6rem}.vl{color:var(--mut);font-size:1.1rem;margin-top:-.6rem;margin-bottom:1rem}
+table{width:100%;border-collapse:collapse}td{padding:.75rem .6rem;border-bottom:1px solid var(--line);font-size:1.35rem;vertical-align:middle}
+td.n{font-weight:700;width:34%}td.s{width:28%}
+.pill{display:inline-block;padding:.3rem .8rem;border-radius:20px;font-size:1.05rem;font-weight:700}
+.pill.l{background:#e4e7ee;color:#7a8296}.pill.o{background:#fff4d6;color:#8a5b00}.pill.d{background:#e3f4e5;color:var(--ok)}
+.stampd{display:inline-block;border:3px solid var(--ok);color:var(--ok);font-weight:900;padding:.15rem .7rem;transform:rotate(-6deg);font-size:1.05rem;letter-spacing:.1rem}
+form.row{display:flex;gap:.5rem}form.row input{flex:1;font-size:1.3rem;padding:.55rem .7rem;border:2px solid var(--line);border-radius:8px;min-width:0}
+form.row input:focus{outline:none;border-color:var(--navy)}form.row button{font-size:1.1rem;padding:.55rem 1rem;border:0;border-radius:8px;background:var(--navy);color:#fff;font-weight:700;cursor:pointer}
+.shake{animation:sh .35s}@keyframes sh{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+.msgs{display:flex;flex-direction:column;gap:.8rem}
+.m{background:#f6f8fc;border-left:5px solid var(--navy);padding:.8rem 1rem;border-radius:6px;font-size:1.25rem;line-height:1.4;white-space:pre-wrap}
+.m.w{border-color:var(--red);background:#fdf0f0}.m .t{font-size:.85rem;color:var(--mut);margin-bottom:.2rem}
+.reveal{border:3px solid var(--ok);background:#effaf0;border-radius:10px;padding:1rem;text-align:center}
+.reveal .rt{color:var(--ok);font-weight:700}.reveal .rv{font-size:3.6rem;font-weight:900;letter-spacing:.6rem}
+.banner{position:fixed;left:0;right:0;top:0;background:#ffd54f;color:#3b2a00;font-size:1.6rem;font-weight:700;padding:1.2rem 2.5vw;transform:translateY(-110%);transition:transform .4s;z-index:5;box-shadow:0 6px 20px rgba(0,0,0,.2)}
+.banner.on{transform:none}
+.ov{position:fixed;inset:0;background:rgba(20,30,50,.92);color:#fff;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:2rem;text-align:center;z-index:10;padding:2rem}
+.ov h1{font-size:3rem;margin:0}.ov p{font-size:1.3rem;opacity:.85;max-width:50rem}.ov button{font-size:1.5rem;padding:1rem 2rem;border:0;border-radius:10px;background:#ffd54f;font-weight:800;cursor:pointer}
+.ov.hidden{display:none}.big{font-size:5rem;font-weight:900;color:#a5f3b0}
+.approved{font-size:4rem;font-weight:900;color:#a5f3b0;border:8px solid #a5f3b0;padding:.5rem 2rem;transform:rotate(-8deg)}
+.tools{position:fixed;left:10px;bottom:8px;display:flex;gap:6px;opacity:.35;z-index:20}.tools:hover{opacity:1}
+.tools button{font-size:.8rem;padding:.35rem .6rem;border:0;border-radius:6px;background:#1f3b66;color:#fff}
+</style></head>
+<body>
+<header><div><div class="a">E-Akte · Mitzeichnungsverfahren</div><div class="b">Stadtverwaltung · Federführung Hauptamt</div></div>
+<div class="clock"><div class="l">Dienstschluss in</div><div id="timer">45:00</div></div></header>
+<div class="banner" id="banner"></div>
+<main>
+  <div class="card"><h2>Beschlussvorlage: Durchführung der Weihnachtsfeier</h2><div class="vl" id="vl"></div>
+    <table id="tbl"></table></div>
+  <div class="card"><h2>Hausmitteilungen</h2><div class="msgs" id="msgs"></div></div>
+</main>
+<div class="ov" id="startov"><h1>E-Akte · Umlauf bereit</h1><p>Spielleitung: Klickt auf „Spiel starten“, sobald das Team im Raum ist und die Kamera läuft. Ton und Lautsprecher einschalten.</p><button id="startbtn">Spiel starten</button></div>
+<div class="ov hidden" id="endov"><div class="approved">GENEHMIGT</div><div class="big" id="endtime"></div><p>Die Weihnachtsfeier ist genehmigt. Der Dienstschluss wird vorverlegt. Frohe Weihnachten!</p></div>
+<div class="ov hidden" id="resetov"><h1>Spielstand zurücksetzen?</h1><p>Löscht den Fortschritt auf diesem Gerät. Nur für die Spielleitung.</p><button id="resetbtn">Ja, zurücksetzen</button></div>
+<div class="tools"><button id="mute">Ton aus</button><button id="fs">Vollbild</button></div>
+<script src="config.js"></script><script src="js/engine.js"></script><script src="data/umlauf.js"></script>
+<script>
+const G = window.GAME, $ = s => document.querySelector(s);
+let lastAct = Date.now();
+const game = ESC.Game(G, { onSolve });
+$('#vl').textContent = 'Vorlage ' + G.vl;
+
+function now() { const d = new Date(); return d.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }); }
+function addMsg(text, cls = '', store = true, time) {
+  const d = document.createElement('div'); d.className = 'm ' + cls;
+  const t = document.createElement('div'); t.className = 't'; t.textContent = time || now();
+  d.appendChild(t); d.appendChild(document.createTextNode(text));
+  $('#msgs').prepend(d);
+  if (store) game.log({ c: cls, t: text, time: t.textContent });
+}
+function addReveal(r, store = true) {
+  const d = document.createElement('div'); d.className = 'reveal';
+  d.innerHTML = '<div class="rt"></div><div class="rv"></div>';
+  d.querySelector('.rt').textContent = r.title; d.querySelector('.rv').textContent = r.value;
+  $('#msgs').prepend(d);
+  if (store) game.log({ c: 'reveal', r });
+}
+function banner(text) {
+  const b = $('#banner'); b.textContent = '📢 ' + text; b.classList.add('on');
+  clearTimeout(b._t); b._t = setTimeout(() => b.classList.remove('on'), 9000);
+}
+function say(t) { return ESC.speak(t, { voice: 'umlauf', pitch: 1, rate: 1 }); }
+function render() {
+  const tb = $('#tbl'); tb.innerHTML = '';
+  G.locks.filter(l => !l.auto).forEach(l => {
+    const tr = document.createElement('tr');
+    const done = game.st.solved[l.id], open = !done && game.isOpen(l);
+    const n = document.createElement('td'); n.className = 'n'; n.textContent = l.label;
+    const s = document.createElement('td'); s.className = 's';
+    const c = document.createElement('td');
+    if (done) { s.innerHTML = '<span class="pill d">erledigt</span>'; c.innerHTML = '<span class="stampd">' + (l.id === 'umlauf' ? 'ERÖFFNET' : l.id === 'final' ? 'GENEHMIGT' : 'MITGEZEICHNET') + '</span>'; }
+    else if (open) {
+      s.innerHTML = '<span class="pill o">liegt vor</span>';
+      const f = document.createElement('form'); f.className = 'row'; f.autocomplete = 'off';
+      f.innerHTML = '<input spellcheck="false" autocomplete="off"><button>Erfassen</button>';
+      f.querySelector('input').placeholder = l.prompt || 'Code';
+      f.onsubmit = async e => {
+        e.preventDefault(); const inp = f.querySelector('input'); const v = inp.value.trim();
+        if (!v || !game.st.started || game.st.finished) return; lastAct = Date.now();
+        f.querySelector('button').disabled = true;
+        const hit = await game.attempt(v, l.id);
+        f.querySelector('button').disabled = false;
+        if (!hit) {
+          ESC.sfx.wrong(); inp.classList.add('shake'); setTimeout(() => inp.classList.remove('shake'), 400);
+          addMsg(G.wrong[Math.floor(Math.random() * G.wrong.length)] + ' (' + l.label + ')', 'w');
+        }
+      };
+      c.appendChild(f);
+    } else { s.innerHTML = '<span class="pill l">gesperrt</span>'; }
+    tr.append(n, s, c); tb.appendChild(tr);
+  });
+}
+async function onSolve(lid, p) {
+  p.sfx && ESC.sfx[p.sfx] && ESC.sfx[p.sfx]();
+  const lines = (p.text || []).map(t => ESC.tel(t, G.tel));
+  addMsg(lines.join('\n'));
+  if (p.reveal) addReveal(p.reveal);
+  render();
+  if (p.finale) { finale(p); return; }
+  if (p.sfx === 'gong') banner(lines[0]);
+  const sp = ESC.tel(p.say || '', G.tel);
+  setTimeout(() => say(sp), p.sfx === 'gong' ? 1500 : 0);
+}
+function finale(p) {
+  game.finish(); ESC.sfx.gong();
+  setTimeout(() => say(p.say).then(() => { ESC.melody('jingle', { tempo: .32, bass: true }); setTimeout(showEnd, 500); }), 1600);
+}
+function showEnd() {
+  $('#endtime').textContent = ESC.fmt(game.st.finished - game.st.started) + ' min';
+  $('#endov').classList.remove('hidden');
+}
+function tick() {
+  if (!game.st.started) return;
+  const end = game.st.finished || Date.now();
+  const left = G.minutes * 60000 - (end - game.st.started);
+  const t = $('#timer'); t.textContent = ESC.fmt(left); t.classList.toggle('over', left < 0);
+  if (!game.st.finished && Date.now() - lastAct > 140000 && !speechSynthesis.speaking) {
+    lastAct = Date.now();
+    const line = G.idle[Math.floor(Math.random() * G.idle.length)];
+    ESC.sfx.gong(); banner(line); addMsg(line); setTimeout(() => say('Achtung, eine Hausdurchsage. ' + line), 1600);
+  }
+}
+$('#mute').onclick = () => { ESC.setMuted(!ESC.muted); $('#mute').textContent = ESC.muted ? 'Ton an' : 'Ton aus'; };
+$('#fs').onclick = () => document.documentElement.requestFullscreen && document.documentElement.requestFullscreen();
+$('#startbtn').onclick = async () => {
+  ESC.ac(); $('#startov').classList.add('hidden'); game.start(); lastAct = Date.now();
+  ESC.sfx.gong(); banner(G.intro.text[1]);
+  addMsg(G.intro.text.join('\n'));
+  render();
+  setTimeout(() => say(G.intro.say), 1600);
+};
+if (location.search.includes('reset')) {
+  $('#startov').classList.add('hidden'); $('#resetov').classList.remove('hidden');
+  $('#resetbtn').onclick = () => { ESC.clear(G.id); location.href = location.pathname; };
+} else if (game.st.started) {
+  $('#startov').classList.add('hidden');
+  game.st.log.forEach(e => e.c === 'reveal' ? addReveal(e.r, false) : addMsg(e.t, e.c, false, e.time));
+  if (game.st.finished) showEnd();
+  document.body.addEventListener('click', () => ESC.ac(), { once: true });
+}
+render(); setInterval(tick, 500); tick();
+</script>
+</body></html>

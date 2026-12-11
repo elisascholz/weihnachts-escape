@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Eingehende Nachricht</title>
+<style>
+body{margin:0;min-height:100vh;background:#0b1020;color:#e6ecff;font-family:system-ui,Arial,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1.4rem;padding:1.5rem;text-align:center}
+.eye{width:8rem;height:8rem;border-radius:50%;background:radial-gradient(circle,#fff 0 6%,#4fd1ff 10%,#1b6fb0 32%,#0d2350 55%,#070b18 70%);box-shadow:0 0 40px rgba(79,209,255,.4)}
+.eye.talk{animation:p .5s infinite alternate}@keyframes p{to{transform:scale(1.07)}}
+button{font-size:1.3rem;padding:1rem 1.6rem;border-radius:12px;border:0;background:#4fd1ff;color:#04121f;font-weight:800}
+.t{max-width:32rem;font-size:1.1rem;line-height:1.5;color:#b8c3e6;min-height:6rem}
+.d{background:#ffd54f;color:#3b2a00;padding:.8rem 1rem;border-radius:8px;font-weight:700;display:none}
+</style></head><body>
+<div class="eye" id="eye"></div><div style="font-size:1.4rem;font-weight:700">Eingehende Nachricht · 2 Teile</div>
+<button id="b">▶ Abspielen (Ton an!)</button>
+<div class="t" id="t"></div><div class="d" id="d"></div>
+<script src="js/engine.js"></script>
+<script>
+const K = 'Guten Tag. Mein Name ist KIRA. Ich optimiere ab Donnerstag Ihre Verwaltung. Ich habe mir Ihre Weihnachtsfeier angesehen. Sie ist nicht wertschöpfend. Ich empfehle, sich nicht zu sehr darauf zu freuen.';
+const D = 'Achtung, eine Hausmitteilung. Die Beschlussvorlage zur Weihnachtsfeier befindet sich weiterhin im Umlauf. Bitte halten Sie Ihre Stempel bereit.';
+document.getElementById('b').onclick = async () => {
+  ESC.ac(); const eye = document.getElementById('eye');
+  document.getElementById('t').textContent = '„' + K + '“';
+  await ESC.speak(K, { voice: 'kira', pitch: .55, rate: 1.02, onstart: () => eye.classList.add('talk'), onend: () => eye.classList.remove('talk') });
+  ESC.sfx.gong(); const d = document.getElementById('d'); d.style.display = 'block'; d.textContent = '📢 ' + D;
+  setTimeout(() => ESC.speak(D, { voice: 'umlauf' }), 1500);
+};
+</script></body></html>
