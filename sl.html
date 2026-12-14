@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Spielleitungs-Assistent</title>
+<style>
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:#eef1f6;font-family:system-ui,Arial,sans-serif;color:#1b2333;line-height:1.45}
+#login{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:1rem}
+.card{background:#fff;border-radius:14px;max-width:28rem;width:100%;padding:1.6rem;box-shadow:0 10px 30px rgba(0,0,0,.08);text-align:center}
+.card h1{font-size:1.3rem;margin:0 0 .6rem;color:#1f3b66}
+.card input{width:100%;font-size:1.2rem;padding:.8rem;border:2px solid #cfd6e3;border-radius:10px;text-align:center}
+.card button{margin-top:1rem;font-size:1.1rem;padding:.8rem 1.4rem;border:0;border-radius:10px;background:#1f3b66;color:#fff;font-weight:700;width:100%}
+.no{color:#c62828;margin-top:.8rem}
+#bar{position:sticky;top:0;z-index:10;background:#1f3b66;color:#fff;padding:.5rem .8rem;display:flex;flex-wrap:wrap;gap:.4rem .9rem;align-items:center;font-size:.95rem;box-shadow:0 2px 8px rgba(0,0,0,.2)}
+#bar b{font-size:1.05rem}
+#bar .grow{flex:1}
+#bar button{background:#fff;color:#1f3b66;border:0;border-radius:8px;padding:.35rem .6rem;font-weight:700;font-size:.9rem}
+#bar .pen{color:#ffd54f}
+#toc{display:flex;gap:.4rem;flex-wrap:wrap;padding:.6rem .8rem;background:#dfe5ef;font-size:.85rem}
+#toc a{color:#1f3b66;text-decoration:none;background:#fff;border-radius:999px;padding:.2rem .6rem}
+#app{max-width:52rem;margin:0 auto;padding:.8rem}
+#app section,#app .page{background:#fff;border-radius:12px;padding:.8rem 1rem;margin:0 0 1rem;box-shadow:0 2px 10px rgba(0,0,0,.05)}
+#app h1{font-size:1.3rem;color:#1f3b66}
+#app h2{font-size:1.15rem;color:#1f3b66;border-bottom:2px solid #dfe5ef;padding-bottom:.2rem;margin-top:1.4rem;scroll-margin-top:4rem}
+#app h3{font-size:1.02rem;display:flex;flex-wrap:wrap;gap:.5rem;align-items:center;justify-content:space-between}
+#app table{border-collapse:collapse;width:100%;font-size:.92rem;margin:.4rem 0}
+#app td,#app th{border:1px solid #d5dbe6;padding:.3rem .4rem;vertical-align:top;text-align:left}
+#app th{background:#f2f4f8}
+#app code,#app .code,#app .ans{font-family:ui-monospace,Consolas,monospace;background:#fff3c4;padding:0 .25rem;border-radius:4px;font-weight:700}
+#app .sol{border:2px solid #d5dbe6;border-radius:10px;padding:.5rem .8rem;margin:.8rem 0;background:#fbfcfe}
+#app .sol.ok{opacity:.55;border-color:#2e7d32}
+#app .small{font-size:.85rem;color:#5b6477}
+#app ol.hints{padding-left:1.4rem}
+#app ol.hints li{margin:.35rem 0}
+button.give,button.done{border:2px solid #1f3b66;background:#fff;color:#1f3b66;border-radius:8px;padding:.15rem .5rem;font-weight:700;font-size:.85rem;margin-left:.4rem}
+button.give.on{background:#c62828;border-color:#c62828;color:#fff}
+button.done.on{background:#2e7d32;border-color:#2e7d32;color:#fff}
+input.chk,input.prz{width:1.2rem;height:1.2rem;margin-right:.4rem;vertical-align:-.2rem}
+li:has(> input.chk:checked){color:#7b8496;text-decoration:line-through}
+.calc{background:#eef6ee;border:2px solid #2e7d32;border-radius:10px;padding:.6rem .8rem}
+.calc input{font-size:1.1rem;padding:.4rem;border:2px solid #cfd6e3;border-radius:8px;width:8rem;margin-left:.4rem}
+#result{font-size:1.1rem;margin-top:.5rem}
+.page-break,.pb{display:none}
+.lbl,.lbls,.lbls11{display:none}
+</style></head><body>
+<div id="login"><div class="card"><h1>🎄 Spielleitungs-Assistent</h1>
+<p>Passwort aus eurem Spielleitungs-Paket (erste Seite) eingeben.</p>
+<form id="f" autocomplete="off"><input id="pw" placeholder="Passwort" autocapitalize="characters" spellcheck="false"><button>Öffnen</button></form>
+<div id="msg"></div></div></div>
+<div id="main" hidden>
+<div id="bar"><b id="ttl"></b><span>Tipps: <b id="tg">0</b> gegeben, <b id="tf">3</b> frei</span><span class="pen">Strafminuten: <b id="pm">0</b></span><span>Bonus: <b id="bs">0</b> s</span>
+<span class="grow"></span><button id="penp" type="button" title="Umschlag zu früh geöffnet o. Ä.">+2 Strafmin.</button><button id="penm" type="button">−2</button><button id="rst" type="button">Zurücksetzen</button></div>
+<div id="toc"></div>
+<div id="app"></div></div>
+<script src="js/engine.js"></script><script src="data/sl.js"></script>
+<script>
+let CASE = null, ST = null;
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const KEY = () => 'sl_state_' + CASE;
+function load() { try { return JSON.parse(localStorage.getItem(KEY())) || {}; } catch (e) { return {}; } }
+function save() { try { localStorage.setItem(KEY(), JSON.stringify(ST)); } catch (e) { } }
+function fresh() { return { on: {}, pen: 0, endt: '' }; }
+function prizeOf(el) { const t = el.dataset.prize || ''; return { tip: /Tipp/i.test(t) ? 1 : 0, sec: (t.match(/(\d+)\s*Sekunden/) || [0, 0])[1] * 1 }; }
+function calc() {
+  let given = 0, free = 3, bonus = 0;
+  $$('button.give').forEach(b => { if (ST.on[b.dataset.k]) given++; });
+  $$('input.prz').forEach(c => { if (ST.on[c.dataset.k]) { const p = prizeOf(c); free += p.tip; bonus += p.sec; } });
+  const pen = Math.max(0, given - free) * 2 + ST.pen;
+  $('#tg').textContent = given; $('#tf').textContent = free; $('#pm').textContent = pen; $('#bs').textContent = bonus;
+  const r = $('#result');
+  if (r) {
+    const m = (ST.endt || '').match(/^(\d{1,2})[:.,](\d{1,2})$/);
+    if (m) {
+      const t = (+m[1]) * 60 + (+m[2]) + pen * 60 - bonus;
+      r.innerHTML = 'Wertungszeit: <b>' + String(Math.floor(t / 60)).padStart(2, '0') + ':' + String(t % 60).padStart(2, '0') + '</b> <span class="small">(Zeit + ' + pen + ' Strafminuten − ' + bonus + ' s Bonus)</span>';
+    } else r.textContent = '';
+  }
+}
+function paint() {
+  $$('button.give,button.done').forEach(b => {
+    const on = !!ST.on[b.dataset.k]; b.classList.toggle('on', on);
+    if (b.classList.contains('give')) b.textContent = on ? 'Tipp gegeben ✓' : 'Tipp gegeben';
+    else { b.textContent = on ? 'Gelöst ✓' : 'Station gelöst'; b.closest('.sol').classList.toggle('ok', on); }
+  });
+  $$('input.chk,input.prz').forEach(c => c.checked = !!ST.on[c.dataset.k]);
+  calc();
+}
+function openCase(p) {
+  CASE = p.id; ST = Object.assign(fresh(), load());
+  $('#login').hidden = true; $('#main').hidden = false; $('#ttl').textContent = p.title;
+  document.title = 'Spielleitung · ' + p.title;
+  $('#app').innerHTML = p.html;
+  const toc = $('#toc');
+  $$('#app h2').forEach((h, i) => { h.id = 'k' + i; const a = document.createElement('a'); a.href = '#k' + i; a.textContent = h.textContent.replace(/\s*\(.*\)$/, '').replace(/:.*$/, '').replace(' aus den persönlichen Teaser-Rätseln', ''); toc.appendChild(a); });
+  $$('#app button.give,#app button.done').forEach(b => b.onclick = () => { ST.on[b.dataset.k] = !ST.on[b.dataset.k]; save(); paint(); });
+  $$('#app input.chk,#app input.prz').forEach(c => c.onchange = () => { ST.on[c.dataset.k] = c.checked; save(); paint(); });
+  const e = $('#endt'); if (e) { e.value = ST.endt || ''; e.oninput = () => { ST.endt = e.value.trim(); save(); calc(); }; }
+  $('#penp').onclick = () => { ST.pen += 2; save(); calc(); };
+  $('#penm').onclick = () => { ST.pen = Math.max(0, ST.pen - 2); save(); calc(); };
+  $('#rst').onclick = () => { if (confirm('Alle Haken, Tipps und Strafminuten löschen?')) { ST = fresh(); save(); paint(); if (e) e.value = ''; } };
+  paint();
+}
+async function tryAll(pw) {
+  for (const k of Object.keys(window.SL || {})) { const p = await ESC.tryEnc(window.SL[k], pw); if (p) return p; }
+  return null;
+}
+$('#f').onsubmit = async ev => {
+  ev.preventDefault(); $('#msg').innerHTML = '';
+  const pw = $('#pw').value; const p = await tryAll(pw);
+  if (!p) { $('#msg').innerHTML = '<div class="no">Passwort stimmt nicht.</div>'; return; }
+  try { localStorage.setItem('sl_pw', pw); } catch (e) { }
+  openCase(p);
+};
+(async () => { let pw = null; try { pw = localStorage.getItem('sl_pw'); } catch (e) { } if (pw) { const p = await tryAll(pw); if (p) openCase(p); } })();
+</script></body></html>
