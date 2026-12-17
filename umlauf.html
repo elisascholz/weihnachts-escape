@@ -46,10 +46,35 @@ form.row input:focus{outline:none;border-color:var(--navy)}form.row button{font-
 <div class="ov" id="startov"><h1>E-Akte · Umlauf bereit</h1><p>Spielleitung: Klickt auf „Spiel starten“, sobald das Team im Raum ist und die Kamera läuft. Ton und Lautsprecher einschalten.</p><button id="startbtn">Spiel starten</button></div>
 <div class="ov hidden" id="endov"><div class="approved">GENEHMIGT</div><div class="big" id="endtime"></div><p>Die Weihnachtsfeier ist als teambildende Maßnahme genehmigt und als Dienstzeit bewilligt. Frohe Weihnachten!</p></div>
 <div class="ov hidden" id="resetov"><h1>Spielstand zurücksetzen?</h1><p>Löscht den Fortschritt auf diesem Gerät. Nur für die Spielleitung.</p><button id="resetbtn">Ja, zurücksetzen</button></div>
+<div class="ov hidden" id="codeov" style="background:#0d1320;z-index:60"><h1>Spielleitung: Startcode</h1><p>Einmal den Startcode aus eurem Spielleitungs-Paket eingeben. Danach ist das Spiel auf diesem Gerät freigeschaltet.</p><form id="codef" autocomplete="off"><input id="code" placeholder="XXXX-XXXX-XXXX" spellcheck="false" autocapitalize="characters" style="font-size:1.6rem;padding:.6rem;text-align:center;border-radius:10px;border:2px solid #ccc;width:min(90%,22rem)"><br><button>Freischalten</button></form><p id="codemsg" style="color:#ff8a80;font-weight:700"></p></div>
 <div class="tools"><button id="mute">Ton aus</button><button id="fs">Vollbild</button></div>
 <script src="config.js"></script><script src="js/engine.js"></script><script src="data/umlauf.js"></script>
 <script>
-const G = window.GAME, $ = s => document.querySelector(s);
+const $ = s => document.querySelector(s);
+(async () => {
+  const ID = window.GAME_ID, CK = 'escape_code_' + ID;
+  if (location.search.includes('reset')) {
+    $('#startov').classList.add('hidden'); $('#resetov').classList.remove('hidden');
+    $('#resetbtn').onclick = () => { ESC.clear(ID); location.href = location.pathname; };
+    return;
+  }
+  let code = null; try { code = localStorage.getItem(CK); } catch (e) { }
+  let G = code ? await ESC.tryEnc(window.GAME_ENC, code) : null;
+  if (!G) {
+    $('#codeov').classList.remove('hidden'); $('#code').focus();
+    G = await new Promise(res => {
+      $('#codef').onsubmit = async ev => {
+        ev.preventDefault(); $('#codemsg').textContent = '';
+        const v = $('#code').value, g = await ESC.tryEnc(window.GAME_ENC, v);
+        if (g) { try { localStorage.setItem(CK, v); } catch (e) { } res(g); }
+        else $('#codemsg').textContent = 'Startcode stimmt nicht.';
+      };
+    });
+    $('#codeov').classList.add('hidden');
+  }
+  main(G);
+})();
+function main(G) {
 let lastAct = Date.now();
 const game = ESC.Game(G, { onSolve });
 $('#vl').textContent = 'Vorlage ' + G.vl;
@@ -188,5 +213,6 @@ if (location.search.includes('reset')) {
   document.body.addEventListener('click', () => ESC.ac(), { once: true });
 }
 render(); setInterval(tick, 500); tick();
+}
 </script>
 </body></html>
